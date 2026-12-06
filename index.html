@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaz Express</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --bg: #eef2f3; --surface: #ffffff; --ink: #10242b; --muted: #566b72; --line: #d6dfe2;
+  --accent: #d9480f; --accent-ink: #ffffff; --deep: #0b3b4a; --deep-ink: #ffffff;
+  --ok: #1b7a43; --run: #1a5fa8; --new: #a4590a; --bad: #c92a2a; --tint: #e3edf0;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c181d; --surface: #13252c; --ink: #e8f0f2; --muted: #9db2b8; --line: #28414b;
+    --accent: #ff7a33; --accent-ink: #1a0d04; --deep: #07242d; --deep-ink: #ffffff;
+    --ok: #4cc47f; --run: #6fb3f2; --new: #f0a64a; --bad: #ff8787; --tint: #1b3640;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.1rem; } h3 { font-size: 1rem; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+.wrap { max-width: 760px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top { background: var(--deep); color: var(--deep-ink); padding-top: env(safe-area-inset-top, 0px); }
+.topin { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 14px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+.flame { width: 12px; height: 18px; background: var(--accent); border-radius: 60% 60% 60% 60% / 70% 70% 40% 40%; display: inline-block; }
+.seg { display: inline-flex; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; color: var(--deep-ink); font: 500 0.9rem var(--font-body); padding: 8px 14px; border-radius: 8px; min-height: 40px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+main.wrap { padding-block: 22px 48px; display: grid; gap: 18px; }
+.view { display: grid; gap: 18px; }
+.lead { color: var(--muted); max-width: 60ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
+legend, .lbl, label.f { font-size: 0.82rem; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; padding: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.card { text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 12px; color: var(--ink); font: inherit; cursor: pointer; display: grid; gap: 2px; min-height: 84px; }
+.card[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); }
+.card:disabled { opacity: 0.5; cursor: not-allowed; }
+.card .big { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; }
+.card .price { font-weight: 600; }
+.card .stock { font-size: 0.82rem; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.stepper button { width: 44px; height: 44px; border: 0; background: var(--tint); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
+.stepper output { min-width: 48px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+input[type="text"], input[type="tel"], input[type="number"], input[type="email"], input[type="password"], textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; min-height: 44px;
+}
+textarea { resize: vertical; }
+.field { display: grid; gap: 6px; }
+.opt { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: var(--bg); cursor: pointer; }
+.opt input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.opt small { color: var(--muted); display: block; }
+.sum { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 12px; font-variant-numeric: tabular-nums; }
+.sum div { display: flex; justify-content: space-between; gap: 12px; }
+.sum .tot { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; }
+.btn { border: 0; border-radius: 10px; font: 600 1rem var(--font-body); min-height: 48px; padding: 0 18px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: var(--tint); color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.msg { min-height: 1.2em; font-size: 0.9rem; }
+.msg.err { color: var(--bad); }
+.msg.okk { color: var(--ok); }
+.note { font-size: 0.82rem; color: var(--muted); }
+.banner { background: var(--tint); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+.banner.err { color: var(--bad); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.track { display: grid; gap: 12px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.step { border-top: 4px solid var(--line); padding-top: 6px; font-size: 0.82rem; color: var(--muted); }
+.step.on { border-color: var(--ok); color: var(--ink); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.stat .n { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.stat .t { font-size: 0.82rem; color: var(--muted); }
+.stat.hot { border-color: var(--accent); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 500 0.88rem var(--font-body); min-height: 40px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--deep); color: var(--deep-ink); border-color: var(--deep); }
+.orders { display: grid; gap: 10px; }
+.order { background: var(--surface); border: 1px solid var(--line); border-left-width: 5px; border-radius: 12px; padding: 14px; display: grid; gap: 6px; min-width: 0; }
+.order.s-new { border-left-color: var(--new); }
+.order.s-delivering { border-left-color: var(--run); }
+.order.s-done { border-left-color: var(--ok); }
+.ohead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ohead .time { margin-left: auto; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.pill { font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--tint); }
+.pill.s-new { color: var(--new); } .pill.s-delivering { color: var(--run); } .pill.s-done { color: var(--ok); }
+.order .addr, .order .who { overflow-wrap: anywhere; }
+.order .addr { color: var(--muted); font-size: 0.9rem; }
+.ofoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+.ofoot .btn { min-height: 44px; }
+.empty { color: var(--muted); padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+.stockrow { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stockrow:first-child { border-top: 0; padding-top: 0; }
+.stockrow .two { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.stockrow .field { width: 150px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topin">
+    <div class="brand"><span class="flame" aria-hidden="true"></span>Gaz Express</div>
+    <div class="seg" role="group" aria-label="Choisir la vue">
+      <button type="button" id="tab-client" data-action="view" data-view="client" aria-pressed="true">Client</button>
+      <button type="button" id="tab-depot" data-action="view" data-view="depot" aria-pressed="false">Dépôt</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="fatal" class="banner err" role="alert" hidden>Le chargement a échoué. Vérifiez votre connexion internet puis rechargez la page.</p>
+  <p id="net" class="banner err" role="status" hidden></p>
+
+  <section id="view-client" class="view">
+    <div>
+      <h1>Commander une bouteille de gaz</h1>
+      <p class="lead">Votre dépôt vous livre à domicile. La bouteille vide est échangée à la livraison.</p>
+    </div>
+
+    <form id="orderForm" class="panel" novalidate>
+      <fieldset>
+        <legend>Bouteille</legend>
+        <div id="productCards" class="cards"></div>
+      </fieldset>
+
+      <div class="row">
+        <span class="lbl">Quantité</span>
+        <div class="stepper">
+          <button type="button" id="qtyMinus" data-action="qtyMinus" aria-label="Moins">−</button>
+          <output id="qtyOut" aria-live="polite">1</output>
+          <button type="button" id="qtyPlus" data-action="qtyPlus" aria-label="Plus">+</button>
+        </div>
+      </div>
+
+      <div class="field"><label class="f" for="name">Nom</label><input id="name" type="text" autocomplete="name" maxlength="80" placeholder="Votre nom"></div>
+      <div class="field"><label class="f" for="phone">Téléphone</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="01 97 00 00 00"></div>
+      <div class="field"><label class="f" for="addr">Adresse de livraison</label><textarea id="addr" rows="2" maxlength="300" placeholder="Quartier, rue, repère (ex. : derrière le marché)"></textarea></div>
+
+      <fieldset>
+        <legend>Paiement</legend>
+        <label class="opt" for="pay-cash"><input type="radio" name="pay" id="pay-cash" value="cash" checked><span>À la livraison<small>Payer en espèces au livreur</small></span></label>
+        <label class="opt" for="pay-momo"><input type="radio" name="pay" id="pay-momo" value="momo"><span>Mobile Money<small>Le dépôt vous contacte pour le paiement</small></span></label>
+      </fieldset>
+
+      <div id="summary" class="sum"></div>
+      <button type="submit" id="submitBtn" class="btn primary">Commander</button>
+      <p id="formMsg" class="msg" role="alert"></p>
+    </form>
+
+    <div id="tracking"></div>
+  </section>
+
+  <section id="view-depot" class="view" hidden>
+    <div>
+      <h1>Tableau de bord du dépôt</h1>
+      <p class="lead">Les nouvelles commandes apparaissent ici. Faites-les avancer, le client voit le changement.</p>
+    </div>
+
+    <form id="loginForm" class="panel" novalidate hidden>
+      <div class="field"><label class="f" for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="depot@exemple.com"></div>
+      <div class="field"><label class="f" for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"></div>
+      <button type="submit" id="loginBtn" class="btn primary">Se connecter</button>
+      <p id="loginMsg" class="msg" role="alert"></p>
+    </form>
+
+    <div id="denied" class="panel" hidden>
+      <p>Ce compte n'est pas autorisé à gérer le dépôt.</p>
+      <button type="button" class="btn ghost" data-action="logout">Se déconnecter</button>
+    </div>
+
+    <div id="depotBox" class="view" hidden>
+      <div id="stats" class="stats"></div>
+      <div id="filters" class="chips" role="group" aria-label="Filtrer les commandes"></div>
+      <div id="orderList" class="orders"></div>
+      <div class="panel">
+        <h2>Prix et stock</h2>
+        <div id="stockPanel"></div>
+        <p id="depotMsg" class="msg" role="alert"></p>
+      </div>
+      <button type="button" class="btn ghost" data-action="logout">Se déconnecter</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var SUPABASE_URL = "https://wjumvvpozwywpnbqrqrs.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_fVE_34qsXg2LzI8UvNvd7g_Yjx686jC";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var money = function (n) { return Number(n).toLocaleString("fr-FR") + " FCFA"; };
+
+  if (!window.supabase || !window.supabase.createClient) { $("fatal").hidden = false; return; }
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  var STATUS = {
+    "new": { label: "Reçue", next: "delivering", cta: "Envoyer en livraison" },
+    delivering: { label: "En livraison", next: "done", cta: "Marquer livrée" },
+    done: { label: "Livrée", next: null, cta: "" }
+  };
+  var S = {
+    view: "client", products: [], delivery: 500, sel: null, qty: 1,
+    tokens: loadTokens(), mine: [], orders: [], filter: "all", session: null, staff: false
+  };
+
+  function loadTokens() {
+    try {
+      var v = JSON.parse(localStorage.getItem("gaz-tokens") || "[]");
+      return Array.isArray(v) ? v.filter(function (t) { return /^[0-9a-f-]{36}$/i.test(t); }).slice(-20) : [];
+    } catch (e) { return []; }
+  }
+  function saveTokens() { try { localStorage.setItem("gaz-tokens", JSON.stringify(S.tokens)); } catch (e) {} }
+
+  var prod = function (id) { return S.products.filter(function (p) { return p.id === id; })[0]; };
+  var payLabel = function (o) { return o.pay === "momo" ? "Mobile Money" : "À la livraison"; };
+  var itemsText = function (o) { return (o.items || []).map(function (i) { return i.q + " × " + i.label; }).join(", "); };
+  function fmtTime(iso) {
+    var d = new Date(iso), n = new Date();
+    var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    return d.toDateString() === n.toDateString() ? hm : ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + " " + hm;
+  }
+  function setNet(msg) { var e = $("net"); e.textContent = msg || ""; e.hidden = !msg; }
+  function setMsg(id, text, kind) { var m = $(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+
+  function errText(err) {
+    var m = (err && err.message) || "";
+    if (m.indexOf("out_of_stock") >= 0) return "Il n'y a plus assez de bouteilles en stock. La liste a été mise à jour.";
+    if (m.indexOf("phone_invalid") >= 0) return "Entrez un numéro de téléphone valide pour que le livreur puisse vous joindre.";
+    if (m.indexOf("address_invalid") >= 0) return "Indiquez votre quartier et un repère pour la livraison.";
+    if (m.indexOf("qty_invalid") >= 0) return "La quantité demandée n'est pas valide.";
+    return "L'opération n'a pas abouti. Vérifiez votre connexion et réessayez.";
+  }
+
+  /* ---------- Données ---------- */
+
+  async function loadCatalog() {
+    var a = await sb.from("products").select("*").order("sort");
+    var b = await sb.from("settings").select("delivery_fee").eq("id", 1).single();
+    if (a.error) { setNet("Impossible de charger les bouteilles. Vérifiez votre connexion."); return; }
+    setNet("");
+    S.products = a.data || [];
+    if (b.data && typeof b.data.delivery_fee === "number") S.delivery = b.data.delivery_fee;
+    if (!prod(S.sel)) {
+      var first = S.products.filter(function (p) { return p.stock > 0; })[0] || S.products[0];
+      S.sel = first ? first.id : null;
+    }
+    renderCards(); renderSummary(); renderStock();
+  }
+
+  async function loadMine() {
+    if (!S.tokens.length) { S.mine = []; renderTracking(); return; }
+    var r = await sb.rpc("my_orders", { p_tokens: S.tokens });
+    if (!r.error) { S.mine = r.data || []; renderTracking(); }
+  }
+
+  async function loadOrders() {
+    var r = await sb.from("orders").select("*").order("id", { ascending: false }).limit(200);
+    if (r.error) { setMsg("depotMsg", "Impossible de charger les commandes.", "err"); return; }
+    S.orders = r.data || [];
+    renderStats(); renderOrders();
+  }
+
+  async function afterAuth() {
+    var s = await sb.auth.getSession();
+    S.session = (s.data && s.data.session) || null;
+    S.staff = false;
+    if (S.session) {
+      var r = await sb.rpc("is_staff");
+      S.staff = r.data === true;
+      if (S.staff) await loadOrders();
+    }
+    renderDepot();
+  }
+
+  /* ---------- Affichage client ---------- */
+
+  function renderCards() {
+    var box = $("productCards");
+    if (!S.products.length) { box.innerHTML = '<p class="note">Chargement des bouteilles…</p>'; return; }
+    box.innerHTML = S.products.map(function (p) {
+      var out = p.stock <= 0;
+      return '<button type="button" class="card" data-action="sel" data-id="' + esc(p.id) + '" aria-pressed="' + (S.sel === p.id) + '"' + (out ? " disabled" : "") + '>' +
+        '<span class="big">' + esc(p.label) + '</span><span class="price">' + money(p.price) + '</span>' +
+        '<span class="stock">' + (out ? "Rupture de stock" : p.stock + " en stock") + '</span></button>';
+    }).join("");
+  }
+
+  function renderSummary() {
+    var p = prod(S.sel);
+    if (!p) { $("summary").innerHTML = ""; $("submitBtn").disabled = true; return; }
+    S.qty = p.stock > 0 ? Math.max(1, Math.min(S.qty, p.stock)) : 1;
+    var sub = p.price * S.qty;
+    $("qtyOut").textContent = S.qty;
+    $("qtyMinus").disabled = S.qty <= 1;
+    $("qtyPlus").disabled = S.qty >= p.stock;
+    $("submitBtn").disabled = p.stock <= 0;
+    $("summary").innerHTML =
+      "<div><span>" + S.qty + " × " + esc(p.label) + "</span><span>" + money(sub) + "</span></div>" +
+      "<div><span>Livraison</span><span>" + money(S.delivery) + "</span></div>" +
+      '<div class="tot"><span>Total</span><span>' + money(sub + S.delivery) + "</span></div>";
+  }
+
+  function renderTracking() {
+    var box = $("tracking");
+    if (!S.mine.length) { box.innerHTML = ""; return; }
+    var cards = S.mine.map(function (o) {
+      var idx = ["new", "delivering", "done"].indexOf(o.status);
+      var st = STATUS[o.status] || STATUS["new"];
+      var msg = o.status === "new" ? "Le dépôt a bien reçu votre commande." : o.status === "delivering" ? "Le livreur est en route." : "Commande livrée. Merci !";
+      return '<div class="panel track"><div class="row"><h2>Commande n° ' + esc(o.id) + '</h2><span class="pill s-' + esc(o.status) + '">' + st.label + '</span></div>' +
+        '<div class="steps"><div class="step on">Reçue</div><div class="step ' + (idx >= 1 ? "on" : "") + '">En livraison</div><div class="step ' + (idx >= 2 ? "on" : "") + '">Livrée</div></div>' +
+        "<p>" + msg + '</p><p class="note">' + esc(itemsText(o)) + " · " + money(o.total) + " · " + payLabel(o) + "</p></div>";
+    }).join("");
+    box.innerHTML = '<div class="orders"><h2>Mon suivi</h2>' + cards + "</div>";
+  }
+
+  async function submitOrder(e) {
+    e.preventDefault();
+    var p = prod(S.sel);
+    if (!p) return;
+    var phone = $("phone").value.trim(), addr = $("addr").value.trim();
+    if (phone.replace(/\D/g, "").length < 8) { setMsg("formMsg", "Entrez un numéro de téléphone valide pour que le livreur puisse vous joindre.", "err"); $("phone").focus(); return; }
+    if (addr.length < 5) { setMsg("formMsg", "Indiquez votre quartier et un repère pour la livraison.", "err"); $("addr").focus(); return; }
+    var pay = document.querySelector('input[name="pay"]:checked').value;
+    $("submitBtn").disabled = true;
+    setMsg("formMsg", "Envoi de la commande…");
+    var r = await sb.rpc("place_order", { p_name: $("name").value.trim(), p_phone: phone, p_address: addr, p_pay: pay, p_items: [{ id: p.id, q: S.qty }] });
+    if (r.error) {
+      setMsg("formMsg", errText(r.error), "err");
+      await loadCatalog();
+      return;
+    }
+    var row = Array.isArray(r.data) ? r.data[0] : r.data;
+    S.tokens.push(row.out_token); saveTokens();
+    S.qty = 1; $("addr").value = "";
+    setMsg("formMsg", "Commande n° " + row.out_order_id + " envoyée au dépôt.", "okk");
+    await loadCatalog();
+    await loadMine();
+    $("tracking").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- Affichage dépôt ---------- */
+
+  function renderDepot() {
+    $("loginForm").hidden = !!S.session;
+    $("denied").hidden = !(S.session && !S.staff);
+    $("depotBox").hidden = !(S.session && S.staff);
+    if (S.session && S.staff) { renderStats(); renderFilters(); renderOrders(); renderStock(); }
+  }
+
+  function renderStats() {
+    var c = { "new": 0, delivering: 0, done: 0 }, rev = 0;
+    S.orders.forEach(function (o) { if (c[o.status] != null) c[o.status]++; rev += o.total; });
+    $("stats").innerHTML =
+      '<div class="stat' + (c["new"] ? " hot" : "") + '"><span class="n">' + c["new"] + '</span><span class="t">À traiter</span></div>' +
+      '<div class="stat"><span class="n">' + c.delivering + '</span><span class="t">En livraison</span></div>' +
+      '<div class="stat"><span class="n">' + c.done + '</span><span class="t">Livrées</span></div>' +
+      '<div class="stat"><span class="n">' + money(rev) + '</span><span class="t">Total des commandes</span></div>';
+  }
+
+  function renderFilters() {
+    var f = [["all", "Toutes"], ["new", "À traiter"], ["delivering", "En livraison"], ["done", "Livrées"]];
+    $("filters").innerHTML = f.map(function (x) {
+      return '<button type="button" class="chip" data-action="filter" data-f="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+  }
+
+  function renderOrders() {
+    var list = S.orders.filter(function (o) { return S.filter === "all" || o.status === S.filter; });
+    if (!list.length) { $("orderList").innerHTML = '<div class="empty">Aucune commande pour le moment.</div>'; return; }
+    $("orderList").innerHTML = list.map(function (o) {
+      var st = STATUS[o.status] || STATUS["new"];
+      return '<article class="order s-' + esc(o.status) + '"><div class="ohead"><strong>n° ' + esc(o.id) + '</strong><span class="pill s-' + esc(o.status) + '">' + st.label + '</span><span class="time">' + esc(fmtTime(o.created_at)) + "</span></div>" +
+        '<p class="who"><strong>' + esc(o.name || "Client") + "</strong> · " + esc(o.phone) + "</p>" +
+        '<p class="addr">' + esc(o.address) + "</p><p>" + esc(itemsText(o)) + "</p>" +
+        '<div class="ofoot"><span>' + money(o.total) + " · " + payLabel(o) + "</span>" +
+        (st.next ? '<button type="button" class="btn primary" data-action="advance" data-id="' + esc(o.id) + '">' + st.cta + "</button>" : "") + "</div></article>";
+    }).join("");
+  }
+
+  function renderStock() {
+    if (!S.staff) return;
+    $("stockPanel").innerHTML = S.products.map(function (p) {
+      var id = esc(p.id);
+      return '<div class="stockrow"><h3>' + esc(p.label) + '</h3><div class="two">' +
+        '<div class="field"><label class="f" for="price-' + id + '">Prix (FCFA)</label><input id="price-' + id + '" type="number" inputmode="numeric" min="0" step="100" value="' + Number(p.price) + '" data-price="' + id + '"></div>' +
+        '<div><span class="lbl">Stock</span><div class="stepper"><button type="button" data-action="stockMinus" data-id="' + id + '" aria-label="Retirer une bouteille du stock"' + (p.stock <= 0 ? " disabled" : "") + '>−</button><output>' + Number(p.stock) + '</output><button type="button" data-action="stockPlus" data-id="' + id + '" aria-label="Ajouter une bouteille au stock">+</button></div></div>' +
+        "</div></div>";
+    }).join("");
+  }
+
+  async function updateProduct(id, patch) {
+    var r = await sb.from("products").update(patch).eq("id", id);
+    if (r.error) setMsg("depotMsg", "La modification n'a pas été enregistrée.", "err");
+    else setMsg("depotMsg", "Enregistré.", "okk");
+    await loadCatalog();
+  }
+
+  /* ---------- Navigation et événements ---------- */
+
+  function renderView() {
+    $("view-client").hidden = S.view !== "client";
+    $("view-depot").hidden = S.view !== "depot";
+    $("tab-client").setAttribute("aria-pressed", S.view === "client");
+    $("tab-depot").setAttribute("aria-pressed", S.view === "depot");
+  }
+  function readHash() { S.view = location.hash === "#depot" ? "depot" : "client"; renderView(); }
+
+  document.addEventListener("click", async function (e) {
+    var el = e.target.closest("[data-action]");
+    if (!el) return;
+    var a = el.getAttribute("data-action"), id = el.getAttribute("data-id");
+    if (a === "view") { location.hash = el.getAttribute("data-view"); }
+    else if (a === "sel") { S.sel = id; setMsg("formMsg", ""); renderCards(); renderSummary(); }
+    else if (a === "qtyMinus") { S.qty--; renderSummary(); }
+    else if (a === "qtyPlus") { S.qty++; renderSummary(); }
+    else if (a === "filter") { S.filter = el.getAttribute("data-f"); renderFilters(); renderOrders(); }
+    else if (a === "advance") {
+      var o = S.orders.filter(function (x) { return String(x.id) === id; })[0];
+      if (o && STATUS[o.status] && STATUS[o.status].next) {
+        el.disabled = true;
+        var r = await sb.from("orders").update({ status: STATUS[o.status].next }).eq("id", o.id);
+        if (r.error) setMsg("depotMsg", "Le changement de statut n'a pas été enregistré.", "err");
+        await loadOrders();
+      }
+    }
+    else if (a === "stockPlus") { var p1 = prod(id); if (p1) updateProduct(id, { stock: p1.stock + 1 }); }
+    else if (a === "stockMinus") { var p2 = prod(id); if (p2 && p2.stock > 0) updateProduct(id, { stock: p2.stock - 1 }); }
+    else if (a === "logout") { await sb.auth.signOut(); S.orders = []; await afterAuth(); }
+  });
+
+  document.addEventListener("change", function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute("data-price");
+    if (!id) return;
+    var v = Math.max(0, parseInt(e.target.value, 10) || 0);
+    e.target.value = v;
+    updateProduct(id, { price: v });
+  });
+
+  $("orderForm").addEventListener("submit", submitOrder);
+
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var email = $("email").value.trim(), pw = $("password").value;
+    if (!email || !pw) { setMsg("loginMsg", "Entrez votre email et votre mot de passe.", "err"); return; }
+    $("loginBtn").disabled = true;
+    var r = await sb.auth.signInWithPassword({ email: email, password: pw });
+    $("loginBtn").disabled = false;
+    if (r.error) { setMsg("loginMsg", "Email ou mot de passe incorrect.", "err"); return; }
+    $("password").value = ""; setMsg("loginMsg", "");
+    await afterAuth();
+  });
+
+  window.addEventListener("hashchange", readHash);
+  readHash();
+  renderCards(); renderSummary();
+  loadCatalog();
+  loadMine();
+  afterAuth();
+
+  setInterval(function () {
+    if (document.hidden) return;
+    if (S.view === "client" && S.tokens.length) loadMine();
+    if (S.view === "depot" && S.staff) loadOrders();
+  }, 12000);
+})();
+</script>
+</body>
+</html>
