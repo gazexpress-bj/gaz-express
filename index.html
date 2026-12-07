@@ -9,18 +9,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 :root {
-  --bg: #eef2f3; --surface: #ffffff; --ink: #10242b; --muted: #566b72; --line: #d6dfe2;
-  --accent: #d9480f; --accent-ink: #ffffff; --deep: #0b3b4a; --deep-ink: #ffffff;
-  --ok: #1b7a43; --run: #1a5fa8; --new: #a4590a; --bad: #c92a2a; --tint: #e3edf0;
+  --bg: #fbf4ef; --surface: #ffffff; --ink: #2a1214; --muted: #6f5a5b; --line: #e8d8d4;
+  --accent: #a80f18; --accent-ink: #ffffff; --deep: #6b0a10; --deep-ink: #ffffff; --gold: #f7b801;
+  --ok: #1b7a43; --run: #1a5fa8; --new: #9a5400; --bad: #c92a2a; --tint: #f6e8e4; --wa: #0f7a43;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0c181d; --surface: #13252c; --ink: #e8f0f2; --muted: #9db2b8; --line: #28414b;
-    --accent: #ff7a33; --accent-ink: #1a0d04; --deep: #07242d; --deep-ink: #ffffff;
-    --ok: #4cc47f; --run: #6fb3f2; --new: #f0a64a; --bad: #ff8787; --tint: #1b3640;
+    --bg: #190b0c; --surface: #2a1416; --ink: #f7ebe8; --muted: #cdb0ad; --line: #4d2c2f;
+    --accent: #f7b801; --accent-ink: #2a1500; --deep: #4a070b; --deep-ink: #ffffff; --gold: #f7b801;
+    --ok: #4cc47f; --run: #6fb3f2; --new: #f0a64a; --bad: #ff8787; --tint: #3a1d20; --wa: #2fbf71;
     color-scheme: dark;
   }
 }
@@ -35,7 +35,7 @@ p { margin: 0; }
 .top { background: var(--deep); color: var(--deep-ink); padding-top: env(safe-area-inset-top, 0px); }
 .topin { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 14px; }
 .brand { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
-.flame { width: 12px; height: 18px; background: var(--accent); border-radius: 60% 60% 60% 60% / 70% 70% 40% 40%; display: inline-block; }
+.flame { width: 12px; height: 18px; background: var(--gold); border-radius: 60% 60% 60% 60% / 70% 70% 40% 40%; display: inline-block; }
 .seg { display: inline-flex; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 3px; gap: 3px; }
 .seg button { border: 0; background: transparent; color: var(--deep-ink); font: 500 0.9rem var(--font-body); padding: 8px 14px; border-radius: 8px; min-height: 40px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
@@ -87,7 +87,7 @@ textarea { resize: vertical; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
 .stat .n { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .stat .t { font-size: 0.82rem; color: var(--muted); }
-.stat.hot { border-color: var(--accent); }
+.stat.hot { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 500 0.88rem var(--font-body); min-height: 40px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--deep); color: var(--deep-ink); border-color: var(--deep); }
@@ -104,6 +104,11 @@ textarea { resize: vertical; }
 .order .addr { color: var(--muted); font-size: 0.9rem; }
 .ofoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
 .ofoot .btn { min-height: 44px; }
+.momo { border: 2px solid var(--gold); background: var(--tint); border-radius: 10px; padding: 12px; display: grid; gap: 4px; }
+.momo strong { font-family: var(--font-display); font-size: 1.15rem; }
+.wa { display: grid; gap: 8px; justify-items: start; }
+.btn.wa-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--wa); color: #fff; }
+@media (prefers-color-scheme: dark) { .btn.wa-btn { color: #04210f; } }
 .empty { color: var(--muted); padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
 .stockrow { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 .stockrow:first-child { border-top: 0; padding-top: 0; }
@@ -155,8 +160,10 @@ textarea { resize: vertical; }
       <fieldset>
         <legend>Paiement</legend>
         <label class="opt" for="pay-cash"><input type="radio" name="pay" id="pay-cash" value="cash" checked><span>À la livraison<small>Payer en espèces au livreur</small></span></label>
-        <label class="opt" for="pay-momo"><input type="radio" name="pay" id="pay-momo" value="momo"><span>Mobile Money<small>Le dépôt vous contacte pour le paiement</small></span></label>
+        <label class="opt" for="pay-momo"><input type="radio" name="pay" id="pay-momo" value="momo"><span>Mobile Money<small>Payer par MTN avant la livraison</small></span></label>
       </fieldset>
+
+      <div id="momoInfo" class="momo" hidden></div>
 
       <div id="summary" class="sum"></div>
       <button type="submit" id="submitBtn" class="btn primary">Commander</button>
@@ -164,6 +171,12 @@ textarea { resize: vertical; }
     </form>
 
     <div id="tracking"></div>
+
+    <div class="panel wa">
+      <h2>Une question ?</h2>
+      <p class="note">Écrivez-nous sur WhatsApp : 01 90 28 06 63</p>
+      <a class="btn wa-btn" href="https://wa.me/2290190280663?text=Bonjour%20Gaz%20Express%2C%20j%27ai%20une%20question." target="_blank" rel="noopener">Écrire sur WhatsApp</a>
+    </div>
   </section>
 
   <section id="view-depot" class="view" hidden>
@@ -204,6 +217,7 @@ textarea { resize: vertical; }
   var SUPABASE_URL = "https://wjumvvpozwywpnbqrqrs.supabase.co";
   var SUPABASE_KEY = "sb_publishable_fVE_34qsXg2LzI8UvNvd7g_Yjx686jC";
 
+  var MOMO_NUMBER = "01 90 28 06 63", MOMO_NETWORK = "MTN Mobile Money", MOMO_NAME = "";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var money = function (n) { return Number(n).toLocaleString("fr-FR") + " FCFA"; };
@@ -316,6 +330,18 @@ textarea { resize: vertical; }
       "<div><span>" + S.qty + " × " + esc(p.label) + "</span><span>" + money(sub) + "</span></div>" +
       "<div><span>Livraison</span><span>" + money(S.delivery) + "</span></div>" +
       '<div class="tot"><span>Total</span><span>' + money(sub + S.delivery) + "</span></div>";
+    renderMomo(sub + S.delivery);
+  }
+
+  function momoText(total) {
+    return "Envoyez " + money(total) + " par " + MOMO_NETWORK + " au " + MOMO_NUMBER + (MOMO_NAME ? " (au nom de " + MOMO_NAME + ")" : "") + ".";
+  }
+  function renderMomo(total) {
+    var box = $("momoInfo"), on = document.querySelector('input[name="pay"]:checked');
+    if (!on || on.value !== "momo") { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<span class="lbl">Où payer</span><strong>' + esc(MOMO_NUMBER) + '</strong><span>' + esc(MOMO_NETWORK) + (MOMO_NAME ? " · " + esc(MOMO_NAME) : "") +
+      '</span><span>Montant à envoyer : <strong>' + money(total) + '</strong></span><span class="note">Envoyez l\'argent puis gardez le SMS de confirmation. Le dépôt livre après avoir reçu le paiement.</span>';
   }
 
   function renderTracking() {
@@ -327,7 +353,7 @@ textarea { resize: vertical; }
       var msg = o.status === "new" ? "Le dépôt a bien reçu votre commande." : o.status === "delivering" ? "Le livreur est en route." : "Commande livrée. Merci !";
       return '<div class="panel track"><div class="row"><h2>Commande n° ' + esc(o.id) + '</h2><span class="pill s-' + esc(o.status) + '">' + st.label + '</span></div>' +
         '<div class="steps"><div class="step on">Reçue</div><div class="step ' + (idx >= 1 ? "on" : "") + '">En livraison</div><div class="step ' + (idx >= 2 ? "on" : "") + '">Livrée</div></div>' +
-        "<p>" + msg + '</p><p class="note">' + esc(itemsText(o)) + " · " + money(o.total) + " · " + payLabel(o) + "</p></div>";
+        "<p>" + msg + '</p>' + (o.pay === "momo" && o.status === "new" ? '<p class="banner">' + esc(momoText(o.total)) + "</p>" : "") + '<p class="note">' + esc(itemsText(o)) + " · " + money(o.total) + " · " + payLabel(o) + "</p></div>";
     }).join("");
     box.innerHTML = '<div class="orders"><h2>Mon suivi</h2>' + cards + "</div>";
   }
@@ -351,7 +377,7 @@ textarea { resize: vertical; }
     var row = Array.isArray(r.data) ? r.data[0] : r.data;
     S.tokens.push(row.out_token); saveTokens();
     S.qty = 1; $("addr").value = "";
-    setMsg("formMsg", "Commande n° " + row.out_order_id + " envoyée au dépôt.", "okk");
+    setMsg("formMsg", "Commande n° " + row.out_order_id + " envoyée au dépôt." + (pay === "momo" ? " " + momoText(row.out_total) : ""), "okk");
     await loadCatalog();
     await loadMine();
     $("tracking").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -456,6 +482,7 @@ textarea { resize: vertical; }
   });
 
   $("orderForm").addEventListener("submit", submitOrder);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="pay"]'), function (r) { r.addEventListener("change", renderSummary); });
 
   $("loginForm").addEventListener("submit", async function (e) {
     e.preventDefault();
