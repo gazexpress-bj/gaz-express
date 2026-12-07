@@ -106,6 +106,11 @@ textarea { resize: vertical; }
 .ofoot .btn { min-height: 44px; }
 .momo { border: 2px solid var(--gold); background: var(--tint); border-radius: 10px; padding: 12px; display: grid; gap: 4px; }
 .momo strong { font-family: var(--font-display); font-size: 1.15rem; }
+.momof { display: grid; gap: 12px; }
+.row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+.row2 .btn { flex: 1 1 150px; }
+.proofbox { display: grid; gap: 8px; justify-items: start; }
+.proofbox img, a.proof img { max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .wa { display: grid; gap: 8px; justify-items: start; }
 .btn.wa-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--wa); color: #fff; }
 @media (prefers-color-scheme: dark) { .btn.wa-btn { color: #04210f; } }
@@ -164,6 +169,20 @@ textarea { resize: vertical; }
       </fieldset>
 
       <div id="momoInfo" class="momo" hidden></div>
+      <div id="momoFields" class="momof" hidden>
+        <div class="field"><label class="f" for="momoNum">Numéro utilisé pour payer</label><input id="momoNum" type="tel" inputmode="tel" maxlength="30" placeholder="01 97 00 00 00"></div>
+        <div class="field"><label class="f" for="momoRef">Code de transaction (SMS de MTN)</label><input id="momoRef" type="text" maxlength="40" autocomplete="off" placeholder="Ex. : 1234567890"></div>
+        <div class="field">
+          <span class="lbl">Photo de votre SMS de paiement</span>
+          <div class="row2">
+            <button type="button" class="btn ghost" data-action="photoCam">Prendre une photo</button>
+            <button type="button" class="btn ghost" data-action="photoGal">Choisir dans la galerie</button>
+          </div>
+          <input id="proofCam" type="file" accept="image/*" capture="environment" hidden>
+          <input id="proofGal" type="file" accept="image/*" hidden>
+          <div id="proofPrev"></div>
+        </div>
+      </div>
 
       <div id="summary" class="sum"></div>
       <button type="submit" id="submitBtn" class="btn primary">Commander</button>
@@ -232,7 +251,7 @@ textarea { resize: vertical; }
   };
   var S = {
     view: "client", products: [], delivery: 500, sel: null, qty: 1,
-    tokens: loadTokens(), mine: [], orders: [], filter: "all", session: null, staff: false
+    tokens: loadTokens(), mine: [], orders: [], filter: "all", session: null, staff: false, proof: null, proofUrls: {}, proofAt: 0
   };
 
   function loadTokens() {
@@ -254,11 +273,68 @@ textarea { resize: vertical; }
   function setNet(msg) { var e = $("net"); e.textContent = msg || ""; e.hidden = !msg; }
   function setMsg(id, text, kind) { var m = $(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
 
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+  }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var sc = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) res(b); else rej(new Error("blob")); }, "image/jpeg", 0.75);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("img")); };
+      img.src = url;
+    });
+  }
+  function renderProof() {
+    $("proofPrev").innerHTML = S.proof
+      ? '<div class="proofbox"><img src="' + S.proof.url + '" alt="Photo du SMS de paiement"><button type="button" class="btn ghost" data-action="photoDel">Retirer la photo</button></div>'
+      : '<p class="note">Une capture d\'écran ou une photo du SMS de paiement est obligatoire.</p>';
+  }
+  async function setProof(file) {
+    if (!file) return;
+    setMsg("formMsg", "Préparation de la photo…");
+    try {
+      var b = await shrink(file);
+      if (S.proof) URL.revokeObjectURL(S.proof.url);
+      S.proof = { blob: b, url: URL.createObjectURL(b), name: uuid() + ".jpg", uploaded: false };
+      setMsg("formMsg", "");
+    } catch (e) { setMsg("formMsg", "Cette photo ne peut pas être lue. Essayez une autre photo.", "err"); }
+    renderProof();
+  }
+  function applyProofs() {
+    var nodes = document.querySelectorAll("[data-proof]");
+    Array.prototype.forEach.call(nodes, function (img) {
+      var u = S.proofUrls[img.getAttribute("data-proof")];
+      if (u) { img.src = u; if (img.parentNode && img.parentNode.tagName === "A") img.parentNode.href = u; }
+    });
+    if (Date.now() - S.proofAt > 3000000) { S.proofUrls = {}; }
+    var need = [];
+    Array.prototype.forEach.call(nodes, function (img) { var pth = img.getAttribute("data-proof"); if (!S.proofUrls[pth] && need.indexOf(pth) < 0) need.push(pth); });
+    if (!need.length) return;
+    sb.storage.from("preuves").createSignedUrls(need, 3600).then(function (r) {
+      if (r.error || !r.data) return;
+      r.data.forEach(function (d) { if (d.signedUrl) S.proofUrls[d.path] = d.signedUrl; });
+      S.proofAt = Date.now();
+      var again = false;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-proof]"), function (img) { if (!img.getAttribute("src") && S.proofUrls[img.getAttribute("data-proof")]) again = true; });
+      if (again) applyProofs();
+    });
+  }
+
   function errText(err) {
     var m = (err && err.message) || "";
     if (m.indexOf("out_of_stock") >= 0) return "Il n'y a plus assez de bouteilles en stock. La liste a été mise à jour.";
     if (m.indexOf("phone_invalid") >= 0) return "Entrez un numéro de téléphone valide pour que le livreur puisse vous joindre.";
     if (m.indexOf("address_invalid") >= 0) return "Indiquez votre quartier et un repère pour la livraison.";
+    if (m.indexOf("proof_invalid") >= 0) return "Ajoutez la photo de votre SMS de paiement.";
+    if (m.indexOf("orders_momo_ref_uniq") >= 0) return "Ce code de transaction a déjà été utilisé pour une autre commande. Vérifiez votre SMS.";
+    if (m.indexOf("momo_invalid") >= 0) return "Entrez le numéro utilisé pour payer et le code de transaction reçu par SMS.";
     if (m.indexOf("qty_invalid") >= 0) return "La quantité demandée n'est pas valide.";
     return "L'opération n'a pas abouti. Vérifiez votre connexion et réessayez.";
   }
@@ -338,10 +414,10 @@ textarea { resize: vertical; }
   }
   function renderMomo(total) {
     var box = $("momoInfo"), on = document.querySelector('input[name="pay"]:checked');
-    if (!on || on.value !== "momo") { box.hidden = true; return; }
-    box.hidden = false;
+    if (!on || on.value !== "momo") { box.hidden = true; $("momoFields").hidden = true; return; }
+    box.hidden = false; $("momoFields").hidden = false;
     box.innerHTML = '<span class="lbl">Où payer</span><strong>' + esc(MOMO_NUMBER) + '</strong><span>' + esc(MOMO_NETWORK) + (MOMO_NAME ? " · " + esc(MOMO_NAME) : "") +
-      '</span><span>Montant à envoyer : <strong>' + money(total) + '</strong></span><span class="note">Envoyez l\'argent puis gardez le SMS de confirmation. Le dépôt livre après avoir reçu le paiement.</span>';
+      '</span><span>Montant à envoyer : <strong>' + money(total) + '</strong></span><span class="note">1. Envoyez l\'argent à ce numéro. 2. Recopiez ci-dessous le numéro que vous avez utilisé et le code de transaction reçu par SMS. Le dépôt vérifie le paiement avant de livrer.</span>';
   }
 
   function renderTracking() {
@@ -350,10 +426,11 @@ textarea { resize: vertical; }
     var cards = S.mine.map(function (o) {
       var idx = ["new", "delivering", "done"].indexOf(o.status);
       var st = STATUS[o.status] || STATUS["new"];
-      var msg = o.status === "new" ? "Le dépôt a bien reçu votre commande." : o.status === "delivering" ? "Le livreur est en route." : "Commande livrée. Merci !";
+      var waitPay = o.pay === "momo" && !o.pay_confirmed && o.status === "new";
+      var msg = waitPay ? "Commande reçue. Elle sera livrée dès que votre paiement Mobile Money sera confirmé." : o.status === "new" ? "Le dépôt a bien reçu votre commande." : o.status === "delivering" ? "Le livreur est en route." : "Commande livrée. Merci !";
       return '<div class="panel track"><div class="row"><h2>Commande n° ' + esc(o.id) + '</h2><span class="pill s-' + esc(o.status) + '">' + st.label + '</span></div>' +
         '<div class="steps"><div class="step on">Reçue</div><div class="step ' + (idx >= 1 ? "on" : "") + '">En livraison</div><div class="step ' + (idx >= 2 ? "on" : "") + '">Livrée</div></div>' +
-        "<p>" + msg + '</p>' + (o.pay === "momo" && o.status === "new" ? '<p class="banner">' + esc(momoText(o.total)) + "</p>" : "") + '<p class="note">' + esc(itemsText(o)) + " · " + money(o.total) + " · " + payLabel(o) + "</p></div>";
+        "<p>" + msg + '</p>' +  + '<p class="note">' + esc(itemsText(o)) + " · " + money(o.total) + " · " + payLabel(o) + "</p></div>";
     }).join("");
     box.innerHTML = '<div class="orders"><h2>Mon suivi</h2>' + cards + "</div>";
   }
@@ -366,9 +443,28 @@ textarea { resize: vertical; }
     if (phone.replace(/\D/g, "").length < 8) { setMsg("formMsg", "Entrez un numéro de téléphone valide pour que le livreur puisse vous joindre.", "err"); $("phone").focus(); return; }
     if (addr.length < 5) { setMsg("formMsg", "Indiquez votre quartier et un repère pour la livraison.", "err"); $("addr").focus(); return; }
     var pay = document.querySelector('input[name="pay"]:checked').value;
+    var mnum = $("momoNum").value.trim(), mref = $("momoRef").value.trim();
+    if (pay === "momo") {
+      if (mnum.replace(/\D/g, "").length < 8) { setMsg("formMsg", "Entrez le numéro avec lequel vous avez payé.", "err"); $("momoNum").focus(); return; }
+      if (mref.replace(/[^0-9A-Za-z]/g, "").length < 6) { setMsg("formMsg", "Entrez le code de transaction reçu par SMS après votre paiement.", "err"); $("momoRef").focus(); return; }
+      if (!S.proof) { setMsg("formMsg", "Ajoutez la photo ou la capture de votre SMS de paiement.", "err"); return; }
+    }
     $("submitBtn").disabled = true;
     setMsg("formMsg", "Envoi de la commande…");
-    var r = await sb.rpc("place_order", { p_name: $("name").value.trim(), p_phone: phone, p_address: addr, p_pay: pay, p_items: [{ id: p.id, q: S.qty }] });
+    var proofPath = null;
+    if (pay === "momo") {
+      if (!S.proof.uploaded) {
+        var up = await sb.storage.from("preuves").upload(S.proof.name, S.proof.blob, { contentType: "image/jpeg" });
+        if (up.error && !/exists|duplicate/i.test(String(up.error.message || ""))) {
+          setMsg("formMsg", "L'envoi de la photo a échoué. Vérifiez votre connexion et réessayez.", "err");
+          renderSummary();
+          return;
+        }
+        S.proof.uploaded = true;
+      }
+      proofPath = S.proof.name;
+    }
+    var r = await sb.rpc("place_order", { p_name: $("name").value.trim(), p_phone: phone, p_address: addr, p_pay: pay, p_items: [{ id: p.id, q: S.qty }], p_momo_number: pay === "momo" ? mnum : null, p_momo_ref: pay === "momo" ? mref : null, p_proof_path: proofPath });
     if (r.error) {
       setMsg("formMsg", errText(r.error), "err");
       await loadCatalog();
@@ -376,8 +472,8 @@ textarea { resize: vertical; }
     }
     var row = Array.isArray(r.data) ? r.data[0] : r.data;
     S.tokens.push(row.out_token); saveTokens();
-    S.qty = 1; $("addr").value = "";
-    setMsg("formMsg", "Commande n° " + row.out_order_id + " envoyée au dépôt." + (pay === "momo" ? " " + momoText(row.out_total) : ""), "okk");
+    S.qty = 1; $("addr").value = ""; $("momoRef").value = ""; S.proof = null; renderProof();
+    setMsg("formMsg", "Commande n° " + row.out_order_id + " envoyée au dépôt." + (pay === "momo" ? " Le dépôt vérifie votre paiement avant de livrer." : ""), "okk");
     await loadCatalog();
     await loadMine();
     $("tracking").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -414,12 +510,17 @@ textarea { resize: vertical; }
     if (!list.length) { $("orderList").innerHTML = '<div class="empty">Aucune commande pour le moment.</div>'; return; }
     $("orderList").innerHTML = list.map(function (o) {
       var st = STATUS[o.status] || STATUS["new"];
+      var needPay = o.pay === "momo" && !o.pay_confirmed && o.status === "new";
+ var payInfo = o.pay === "momo" && (o.momo_number || o.momo_ref) ? '<p class="who">Payé depuis <strong>' + esc(o.momo_number || "?") + "</strong> · Code <strong>" + esc(o.momo_ref || "?") + "</strong>" + (needPay ? '<br><span class="note">Vérifiez dans votre SMS MTN : ce numéro, ce montant et ce code.</span>' : "") + "</p>" : "";
+ var proofHtml = o.proof_path ? '<a class="proof" target="_blank" rel="noopener"><img data-proof="' + esc(o.proof_path) + '" alt="Photo du SMS de paiement"></a>' : "";
+      var payNote = o.pay === "momo" ? (o.pay_confirmed ? " · payé" : " · paiement à confirmer") : "";
       return '<article class="order s-' + esc(o.status) + '"><div class="ohead"><strong>n° ' + esc(o.id) + '</strong><span class="pill s-' + esc(o.status) + '">' + st.label + '</span><span class="time">' + esc(fmtTime(o.created_at)) + "</span></div>" +
         '<p class="who"><strong>' + esc(o.name || "Client") + "</strong> · " + esc(o.phone) + "</p>" +
-        '<p class="addr">' + esc(o.address) + "</p><p>" + esc(itemsText(o)) + "</p>" +
-        '<div class="ofoot"><span>' + money(o.total) + " · " + payLabel(o) + "</span>" +
-        (st.next ? '<button type="button" class="btn primary" data-action="advance" data-id="' + esc(o.id) + '">' + st.cta + "</button>" : "") + "</div></article>";
+        '<p class="addr">' + esc(o.address) + "</p><p>" + esc(itemsText(o)) + "</p>" + payInfo + proofHtml +
+        '<div class="ofoot"><span>' + money(o.total) + " · " + payLabel(o) + payNote + "</span>" +
+        (needPay ? '<button type="button" class="btn primary" data-action="paid" data-id="' + esc(o.id) + '">Paiement reçu</button>' : st.next ? '<button type="button" class="btn primary" data-action="advance" data-id="' + esc(o.id) + '">' + st.cta + "</button>" : "") + "</div></article>";
     }).join("");
+    applyProofs();
   }
 
   function renderStock() {
@@ -458,15 +559,25 @@ textarea { resize: vertical; }
     else if (a === "sel") { S.sel = id; setMsg("formMsg", ""); renderCards(); renderSummary(); }
     else if (a === "qtyMinus") { S.qty--; renderSummary(); }
     else if (a === "qtyPlus") { S.qty++; renderSummary(); }
+    else if (a === "photoCam") { $("proofCam").click(); }
+    else if (a === "photoGal") { $("proofGal").click(); }
+    else if (a === "photoDel") { if (S.proof) URL.revokeObjectURL(S.proof.url); S.proof = null; renderProof(); }
     else if (a === "filter") { S.filter = el.getAttribute("data-f"); renderFilters(); renderOrders(); }
     else if (a === "advance") {
       var o = S.orders.filter(function (x) { return String(x.id) === id; })[0];
       if (o && STATUS[o.status] && STATUS[o.status].next) {
         el.disabled = true;
         var r = await sb.from("orders").update({ status: STATUS[o.status].next }).eq("id", o.id);
-        if (r.error) setMsg("depotMsg", "Le changement de statut n'a pas été enregistré.", "err");
+        if (r.error) setMsg("depotMsg", String(r.error.message || "").indexOf("payment_not_confirmed") >= 0 ? "Confirmez d'abord que le paiement Mobile Money est reçu." : "Le changement de statut n'a pas été enregistré.", "err");
         await loadOrders();
       }
+    }
+    else if (a === "paid") {
+      el.disabled = true;
+      var rp = await sb.from("orders").update({ pay_confirmed: true }).eq("id", id);
+      if (rp.error) setMsg("depotMsg", "La confirmation du paiement n'a pas été enregistrée.", "err");
+      else setMsg("depotMsg", "Paiement confirmé. Vous pouvez envoyer la commande en livraison.", "okk");
+      await loadOrders();
     }
     else if (a === "stockPlus") { var p1 = prod(id); if (p1) updateProduct(id, { stock: p1.stock + 1 }); }
     else if (a === "stockMinus") { var p2 = prod(id); if (p2 && p2.stock > 0) updateProduct(id, { stock: p2.stock - 1 }); }
@@ -482,6 +593,7 @@ textarea { resize: vertical; }
   });
 
   $("orderForm").addEventListener("submit", submitOrder);
+  ["proofCam", "proofGal"].forEach(function (id) { $(id).addEventListener("change", function (e) { setProof(e.target.files && e.target.files[0]); e.target.value = ""; }); });
   Array.prototype.forEach.call(document.querySelectorAll('input[name="pay"]'), function (r) { r.addEventListener("change", renderSummary); });
 
   $("loginForm").addEventListener("submit", async function (e) {
@@ -498,6 +610,7 @@ textarea { resize: vertical; }
 
   window.addEventListener("hashchange", readHash);
   readHash();
+  renderProof();
   renderCards(); renderSummary();
   loadCatalog();
   loadMine();
