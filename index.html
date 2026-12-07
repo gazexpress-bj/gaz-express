@@ -173,7 +173,7 @@ textarea { resize: vertical; }
         <div class="field"><label class="f" for="momoNum">Numéro utilisé pour payer</label><input id="momoNum" type="tel" inputmode="tel" maxlength="30" placeholder="01 97 00 00 00"></div>
         <div class="field"><label class="f" for="momoRef">Code de transaction (SMS de MTN)</label><input id="momoRef" type="text" maxlength="40" autocomplete="off" placeholder="Ex. : 1234567890"></div>
         <div class="field">
-          <span class="lbl">Photo de votre SMS de paiement</span>
+          <span class="lbl">Photo de votre SMS de paiement (au lieu du code, ou en plus)</span>
           <div class="row2">
             <button type="button" class="btn ghost" data-action="photoCam">Prendre une photo</button>
             <button type="button" class="btn ghost" data-action="photoGal">Choisir dans la galerie</button>
@@ -294,7 +294,7 @@ textarea { resize: vertical; }
   function renderProof() {
     $("proofPrev").innerHTML = S.proof
       ? '<div class="proofbox"><img src="' + S.proof.url + '" alt="Photo du SMS de paiement"><button type="button" class="btn ghost" data-action="photoDel">Retirer la photo</button></div>'
-      : '<p class="note">Une capture d\'écran ou une photo du SMS de paiement est obligatoire.</p>';
+      : '<p class="note">Facultatif si vous avez rempli le numéro et le code ci-dessus.</p>';
   }
   async function setProof(file) {
     if (!file) return;
@@ -332,9 +332,8 @@ textarea { resize: vertical; }
     if (m.indexOf("out_of_stock") >= 0) return "Il n'y a plus assez de bouteilles en stock. La liste a été mise à jour.";
     if (m.indexOf("phone_invalid") >= 0) return "Entrez un numéro de téléphone valide pour que le livreur puisse vous joindre.";
     if (m.indexOf("address_invalid") >= 0) return "Indiquez votre quartier et un repère pour la livraison.";
-    if (m.indexOf("proof_invalid") >= 0) return "Ajoutez la photo de votre SMS de paiement.";
-    if (m.indexOf("orders_momo_ref_uniq") >= 0) return "Ce code de transaction a déjà été utilisé pour une autre commande. Vérifiez votre SMS.";
-    if (m.indexOf("momo_invalid") >= 0) return "Entrez le numéro utilisé pour payer et le code de transaction reçu par SMS.";
+        if (m.indexOf("orders_momo_ref_uniq") >= 0) return "Ce code de transaction a déjà été utilisé pour une autre commande. Vérifiez votre SMS.";
+    if (m.indexOf("momo_invalid") >= 0) return "Entrez le numéro utilisé et le code de transaction, ou ajoutez la photo du SMS de paiement.";
     if (m.indexOf("qty_invalid") >= 0) return "La quantité demandée n'est pas valide.";
     return "L'opération n'a pas abouti. Vérifiez votre connexion et réessayez.";
   }
@@ -417,7 +416,7 @@ textarea { resize: vertical; }
     if (!on || on.value !== "momo") { box.hidden = true; $("momoFields").hidden = true; return; }
     box.hidden = false; $("momoFields").hidden = false;
     box.innerHTML = '<span class="lbl">Où payer</span><strong>' + esc(MOMO_NUMBER) + '</strong><span>' + esc(MOMO_NETWORK) + (MOMO_NAME ? " · " + esc(MOMO_NAME) : "") +
-      '</span><span>Montant à envoyer : <strong>' + money(total) + '</strong></span><span class="note">1. Envoyez l\'argent à ce numéro. 2. Recopiez ci-dessous le numéro que vous avez utilisé et le code de transaction reçu par SMS. Le dépôt vérifie le paiement avant de livrer.</span>';
+      '</span><span>Montant à envoyer : <strong>' + money(total) + '</strong></span><span class="note">1. Envoyez l\'argent à ce numéro. 2. Prouvez votre paiement ci-dessous : le numéro utilisé et le code de transaction, ou la photo du SMS (vous pouvez aussi faire les deux). Le dépôt vérifie avant de livrer.</span>';
   }
 
   function renderTracking() {
@@ -444,15 +443,16 @@ textarea { resize: vertical; }
     if (addr.length < 5) { setMsg("formMsg", "Indiquez votre quartier et un repère pour la livraison.", "err"); $("addr").focus(); return; }
     var pay = document.querySelector('input[name="pay"]:checked').value;
     var mnum = $("momoNum").value.trim(), mref = $("momoRef").value.trim();
-    if (pay === "momo") {
-      if (mnum.replace(/\D/g, "").length < 8) { setMsg("formMsg", "Entrez le numéro avec lequel vous avez payé.", "err"); $("momoNum").focus(); return; }
-      if (mref.replace(/[^0-9A-Za-z]/g, "").length < 6) { setMsg("formMsg", "Entrez le code de transaction reçu par SMS après votre paiement.", "err"); $("momoRef").focus(); return; }
-      if (!S.proof) { setMsg("formMsg", "Ajoutez la photo ou la capture de votre SMS de paiement.", "err"); return; }
+    var okTxt = mnum.replace(/\D/g, "").length >= 8 && mref.replace(/[^0-9A-Za-z]/g, "").length >= 6;
+    if (pay === "momo" && !okTxt && !S.proof) {
+      setMsg("formMsg", "Pour confirmer votre paiement, entrez le numéro utilisé et le code de transaction, ou ajoutez la photo du SMS.", "err");
+      $("momoNum").focus();
+      return;
     }
     $("submitBtn").disabled = true;
     setMsg("formMsg", "Envoi de la commande…");
     var proofPath = null;
-    if (pay === "momo") {
+    if (pay === "momo" && S.proof) {
       if (!S.proof.uploaded) {
         var up = await sb.storage.from("preuves").upload(S.proof.name, S.proof.blob, { contentType: "image/jpeg" });
         if (up.error && !/exists|duplicate/i.test(String(up.error.message || ""))) {
@@ -464,7 +464,7 @@ textarea { resize: vertical; }
       }
       proofPath = S.proof.name;
     }
-    var r = await sb.rpc("place_order", { p_name: $("name").value.trim(), p_phone: phone, p_address: addr, p_pay: pay, p_items: [{ id: p.id, q: S.qty }], p_momo_number: pay === "momo" ? mnum : null, p_momo_ref: pay === "momo" ? mref : null, p_proof_path: proofPath });
+    var r = await sb.rpc("place_order", { p_name: $("name").value.trim(), p_phone: phone, p_address: addr, p_pay: pay, p_items: [{ id: p.id, q: S.qty }], p_momo_number: pay === "momo" && okTxt ? mnum : null, p_momo_ref: pay === "momo" && okTxt ? mref : null, p_proof_path: proofPath });
     if (r.error) {
       setMsg("formMsg", errText(r.error), "err");
       await loadCatalog();
@@ -511,7 +511,7 @@ textarea { resize: vertical; }
     $("orderList").innerHTML = list.map(function (o) {
       var st = STATUS[o.status] || STATUS["new"];
       var needPay = o.pay === "momo" && !o.pay_confirmed && o.status === "new";
- var payInfo = o.pay === "momo" && (o.momo_number || o.momo_ref) ? '<p class="who">Payé depuis <strong>' + esc(o.momo_number || "?") + "</strong> · Code <strong>" + esc(o.momo_ref || "?") + "</strong>" + (needPay ? '<br><span class="note">Vérifiez dans votre SMS MTN : ce numéro, ce montant et ce code.</span>' : "") + "</p>" : "";
+ var payInfo = o.pay === "momo" ? '<p class="who">' + ((o.momo_number || o.momo_ref) ? 'Payé depuis <strong>' + esc(o.momo_number || "?") + "</strong> · Code <strong>" + esc(o.momo_ref || "?") + "</strong>" : "Pas de numéro ni de code : vérifiez la photo.") + (needPay ? '<br><span class="note">Vérifiez dans votre SMS MTN : le numéro, le montant et le code.</span>' : "") + "</p>" : "";
  var proofHtml = o.proof_path ? '<a class="proof" target="_blank" rel="noopener"><img data-proof="' + esc(o.proof_path) + '" alt="Photo du SMS de paiement"></a>' : "";
       var payNote = o.pay === "momo" ? (o.pay_confirmed ? " · payé" : " · paiement à confirmer") : "";
       return '<article class="order s-' + esc(o.status) + '"><div class="ohead"><strong>n° ' + esc(o.id) + '</strong><span class="pill s-' + esc(o.status) + '">' + st.label + '</span><span class="time">' + esc(fmtTime(o.created_at)) + "</span></div>" +
